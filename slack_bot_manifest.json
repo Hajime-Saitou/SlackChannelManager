@@ -1,0 +1,30 @@
+{
+    "display_information": {
+        "name": "Slack Channel Manager(Sample)",
+        "description": "Manage Slack channels efficiently",
+        "background_color": "#000000"
+    },
+    "oauth_config": {
+        "scopes": {
+            "user": [
+                "admin.conversations:read",
+                "channels:read",
+                "channels:write",
+                "channels:write.invites",
+                "groups:read",
+                "groups:write",
+                "users:read",
+                "users:read.email",
+                "users:write"
+            ]
+        },
+        "pkce_enabled": false
+    },
+    "settings": {
+        "org_deploy_enabled": false,
+        "socket_mode_enabled": false,
+        "is_mcp_enabled": false,
+        "token_rotation_enabled": false,
+        "app_level_token_rotation_enabled": false
+    }
+}

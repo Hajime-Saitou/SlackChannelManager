@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slack Channel Manager</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ヘッダー -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">#</span>
+          <span class="brand-title">Slack Channel Manager</span>
+        </div>
+        <div class="workspace-switcher">
+          <label for="workspaceSelect" class="sr-only">ワークスペースを選択</label>
+          <select id="workspaceSelect" class="workspace-select" aria-label="ワークスペース切替"></select>
+          <span id="workspaceModeBadge" class="badge badge-mode"></span>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" role="tablist" aria-label="管理視点の切替">
+        <button id="tabChannels" class="mode-tab active" role="tab" aria-selected="true" data-view="channels">
+          チャンネルで管理
+        </button>
+        <button id="tabUsers" class="mode-tab" role="tab" aria-selected="false" data-view="users">
+          メンバーで管理
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="btnRefresh" class="btn btn-topbar" title="最新データを再取得">
+          ↻ 更新
+        </button>
+        <button id="btnAudit" class="btn btn-topbar" title="操作履歴を表示">
+          履歴
+        </button>
+        <button id="btnSettings" class="btn btn-topbar btn-topbar-accent" title="ワークスペースとJSON設定を管理">
+          ⚙ 設定
+        </button>
+      </div>
+    </header>
+
+    <!-- ステータス / 警告バナー -->
+    <div id="bannerArea" class="banner-area" hidden></div>
+
+    <!-- メイン2ペイン -->
+    <main class="main-layout">
+      <!-- 左サイドバー -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-title-row">
+            <h2 id="sidebarTitle" class="sidebar-title">チャンネル一覧</h2>
+            <span id="sidebarCount" class="count-pill">0</span>
+          </div>
+          <div class="search-box">
+            <input id="sidebarSearch" type="search" placeholder="検索..." autocomplete="off">
+          </div>
+          <div id="channelFilters" class="filter-bar">
+            <select id="channelTypeFilter" class="filter-select" aria-label="チャンネル種別">
+              <option value="all">すべて</option>
+              <option value="public">パブリック (#)</option>
+              <option value="private">プライベート (🔒)</option>
+              <option value="connect">Slack Connect</option>
+            </select>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="chkShowArchived">
+              <span>アーカイブ表示</span>
+            </label>
+          </div>
+          <div id="userFilters" class="filter-bar" hidden>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="chkShowWorkSpaceUsers" checked>
+              <span>ワークスペースユーザー</span>
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="chkShowGuests" checked>
+              <span>ゲスト</span>
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="chkShowBots">
+              <span>Bot</span>
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="chkShowDeactivated">
+              <span>無効アカウント</span>
+            </label>
+          </div>
+        </div>
+
+        <ul id="sidebarList" class="sidebar-list" role="listbox" aria-label="対象一覧"></ul>
+        <div id="sidebarFooter" class="sidebar-footer"></div>
+      </aside>
+
+      <!-- 右詳細エリア -->
+      <section class="detail-pane">
+        <div id="detailPlaceholder" class="empty-state">
+          <div class="empty-icon">#</div>
+          <p>左の一覧から対象を選択してください。</p>
+        </div>
+
+        <div id="detailLoading" class="empty-state" hidden>
+          <div class="spinner" aria-hidden="true"></div>
+          <p>ワークスペースデータを読み込んでいます...</p>
+        </div>
+
+        <div id="detailError" class="empty-state error-state" hidden>
+          <div class="empty-icon">!</div>
+          <p id="detailErrorText"></p>
+          <div class="empty-actions">
+            <button id="btnRetryLoad" class="btn btn-primary">再試行</button>
+            <button id="btnErrorOpenSettings" class="btn btn-secondary">ワークスペース設定を開く</button>
+          </div>
+        </div>
+
+        <div id="detailContent" class="detail-content" hidden>
+          <div id="detailHeader" class="detail-header"></div>
+          <div id="detailWarning" class="inline-warning" hidden></div>
+
+          <div id="channelMemberFilters" class="member-filter-bar" hidden>
+            <span class="member-filter-label">表示対象メンバー:</span>
+            <div class="member-filter-options">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="chkFilterWorkspaceUsers" checked>
+                <span>ワークスペースユーザー</span>
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="chkFilterGuests" checked>
+                <span>ゲスト</span>
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="chkFilterBots">
+                <span>Bot</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="dualPanels" class="dual-panels">
+            <!-- 左: 参加中 -->
+            <section class="panel">
+              <div class="panel-header">
+                <div class="panel-title-group">
+                  <h3 id="joinedTitle" class="panel-title">参加中</h3>
+                  <span id="joinedCount" class="count-pill count-pill-green">0</span>
+                </div>
+                <button id="btnBulkRemove" class="btn btn-danger btn-sm" disabled>
+                  選択を削除
+                </button>
+              </div>
+              <div class="panel-controls">
+                <input id="joinedSearch" type="search" class="panel-search" placeholder="参加中を絞り込み..." autocomplete="off">
+                <label class="checkbox-inline select-all-label">
+                  <input type="checkbox" id="chkSelectAllJoined">
+                  <span>表示分を全選択</span>
+                </label>
+              </div>
+              <div id="joinedList" class="item-list"></div>
+            </section>
+
+            <!-- 右: 未参加（追加候補） -->
+            <section class="panel">
+              <div class="panel-header">
+                <div class="panel-title-group">
+                  <h3 id="availableTitle" class="panel-title">未参加（追加候補）</h3>
+                  <span id="availableCount" class="count-pill count-pill-blue">0</span>
+                </div>
+                <button id="btnBulkAdd" class="btn btn-primary btn-sm" disabled>
+                  選択を追加
+                </button>
+              </div>
+              <div class="panel-controls">
+                <input id="availableSearch" type="search" class="panel-search" placeholder="候補を絞り込み..." autocomplete="off">
+                <label class="checkbox-inline select-all-label">
+                  <input type="checkbox" id="chkSelectAllAvailable">
+                  <span>表示分を全選択</span>
+                </label>
+              </div>
+              <div id="availableList" class="item-list"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 設定モーダル -->
+  <div id="settingsModal" class="modal-backdrop" hidden>
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="settingsModalTitle" class="modal-title">ワークスペース・JSON設定</h2>
+          <p id="settingsConfigInfo" class="modal-subtitle"></p>
+        </div>
+        <button class="modal-close" data-close="settingsModal" aria-label="閉じる">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-section">
+          <div class="section-head">
+            <h3>登録済みワークスペース</h3>
+            <div class="section-head-actions">
+              <button id="btnReloadConfig" class="btn btn-secondary btn-sm">JSONを再読込</button>
+              <button id="btnNewWorkspace" class="btn btn-primary btn-sm">＋ 新規追加</button>
+            </div>
+          </div>
+          <div id="workspaceSettingsList" class="ws-settings-list"></div>
+        </div>
+
+        <form id="workspaceForm" class="settings-section form-card" hidden>
+          <div class="section-head">
+            <h3 id="workspaceFormTitle">ワークスペースを追加</h3>
+            <button type="button" id="btnCancelWorkspaceForm" class="btn btn-secondary btn-sm">キャンセル</button>
+          </div>
+          <input type="hidden" id="wsFormOriginalId">
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="wsFormId">ワークスペースID <span class="req">*</span></label>
+              <input id="wsFormId" type="text" required pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,63}" placeholder="例: ws-dev">
+              <small>英数字・ハイフン・アンダースコア（config.jsonの識別子）</small>
+            </div>
+            <div class="form-field">
+              <label for="wsFormName">表示名 <span class="req">*</span></label>
+              <input id="wsFormName" type="text" required placeholder="例: 開発チーム">
+            </div>
+            <div class="form-field">
+              <label for="wsFormMode">接続モード</label>
+              <select id="wsFormMode">
+                <option value="slack">Slack API（実ワークスペース）</option>
+                <option value="demo">デモモード（サンプルデータ）</option>
+              </select>
+            </div>
+            <div class="form-field" id="wsFormTokenField">
+              <label for="wsFormToken">Slackトークン</label>
+              <input id="wsFormToken" type="text" placeholder="xoxb-... / xoxp-... / ${ENV_VAR}" autocomplete="off">
+              <small id="wsFormTokenHint">環境変数参照 <code>${SLACK_TOKEN_DEV}</code> も利用できます。</small>
+            </div>
+            <div class="form-field form-field-full">
+              <label for="wsFormDescription">説明（任意）</label>
+              <input id="wsFormDescription" type="text" placeholder="用途や対象部署など">
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">config.json に保存</button>
+          </div>
+        </form>
+
+        <div class="settings-section">
+          <div class="section-head">
+            <h3>デフォルト表示設定（config.json に保存）</h3>
+          </div>
+          <div class="defaults-grid">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="defIncludePrivate">
+              <span>プライベートチャンネルを取得する</span>
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="defIncludeArchived">
+              <span>アーカイブチャンネルを初期表示する</span>
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="defIncludeBots">
+              <span>Botアカウントを初期表示する</span>
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="defIncludeDeactivated">
+              <span>無効化アカウントを初期表示する</span>
+            </label>
+          </div>
+          <div class="form-actions">
+            <button id="btnSaveDefaults" class="btn btn-secondary">デフォルト設定を保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 履歴モーダル -->
+  <div id="auditModal" class="modal-backdrop" hidden>
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="auditModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="auditModalTitle" class="modal-title">操作履歴ログ</h2>
+          <p class="modal-subtitle">メンバーの追加・削除の実行履歴（最大100件表示）</p>
+        </div>
+        <button class="modal-close" data-close="auditModal" aria-label="閉じる">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="audit-toolbar">
+          <label class="checkbox-inline">
+            <input type="checkbox" id="chkAuditCurrentOnly" checked>
+            <span>現在のワークスペースのみ表示</span>
+          </label>
+          <button id="btnReloadAudit" class="btn btn-secondary btn-sm">↻ 再読込</button>
+        </div>
+        <div class="table-wrap">
+          <table class="audit-table">
+            <thead>
+              <tr>
+                <th>日時</th>
+                <th>ワークスペース</th>
+                <th>操作</th>
+                <th>チャンネル</th>
+                <th>メンバー</th>
+                <th>結果</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 確認モーダル -->
+  <div id="confirmModal" class="modal-backdrop" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+      <div class="modal-header">
+        <h2 id="confirmModalTitle" class="modal-title">操作の確認</h2>
+        <button class="modal-close" data-close="confirmModal" aria-label="閉じる">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" class="confirm-message"></p>
+        <div id="confirmPreview" class="confirm-preview" hidden></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnConfirmCancel" class="btn btn-secondary">キャンセル</button>
+        <button id="btnConfirmOk" class="btn btn-primary">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

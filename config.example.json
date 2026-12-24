@@ -1,0 +1,39 @@
+{
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8000,
+    "open_browser": false
+  },
+  "defaults": {
+    "include_private_channels": true,
+    "include_archived_channels": false,
+    "include_bots": false,
+    "include_deactivated": false,
+    "request_timeout_sec": 15,
+    "demo_data_path": "config/demo_data.json",
+    "audit_log_path": "logs/audit_log.json"
+  },
+  "workspaces": [
+    {
+      "id": "demo-product",
+      "name": "プロダクト開発 (デモ)",
+      "mode": "demo",
+      "token": "",
+      "description": "ローカルで動作確認できるサンプルワークスペースです。"
+    },
+    {
+      "id": "demo-corporate",
+      "name": "コーポレート (デモ)",
+      "mode": "demo",
+      "token": "",
+      "description": "ワークスペース切替を試すための2つ目のサンプルワークスペースです。"
+    },
+    {
+      "id": "slack-production",
+      "name": "本番ワークスペース (例)",
+      "mode": "slack",
+      "token": "xoxb-YOUR-BOT-OR-USER-TOKEN-HERE",
+      "description": "実際のSlack APIへ接続する場合は、このトークンを書き換えるか環境変数 ${SLACK_TOKEN_PROD} を指定してください。"
+    }
+  ]
+}

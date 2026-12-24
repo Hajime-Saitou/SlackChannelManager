@@ -1,0 +1,317 @@
+{
+  "workspaces": {
+    "demo-product": {
+      "team_name": "プロダクト開発 (デモ)",
+      "team_id": "T0DEMO001",
+      "channels": [
+        {
+          "id": "C01GEN001",
+          "name": "general",
+          "is_private": false,
+          "is_archived": false,
+          "topic": "全社アナウンス・重要連絡",
+          "purpose": "プロダクト開発チームの総合連絡チャンネル",
+          "members": ["U01SAT", "U02TAN", "U03SUZ", "U04TAK", "U05ITO", "U06WAT"]
+        },
+        {
+          "id": "C01DEVBE1",
+          "name": "dev-backend",
+          "is_private": false,
+          "is_archived": false,
+          "topic": "API / DB / インフラ設計",
+          "purpose": "バックエンド開発に関する議論・レビュー依頼",
+          "members": ["U01SAT", "U02TAN", "U05ITO"]
+        },
+        {
+          "id": "C01DEVFE1",
+          "name": "dev-frontend",
+          "is_private": false,
+          "is_archived": false,
+          "topic": "UI / デザインシステム / アクセシビリティ",
+          "purpose": "フロントエンド開発に関する情報共有",
+          "members": ["U03SUZ", "U04TAK", "U06WAT"]
+        },
+        {
+          "id": "C01RELOP1",
+          "name": "release-ops",
+          "is_private": true,
+          "is_archived": false,
+          "topic": "リリース手順・障害対応",
+          "purpose": "本番リリースおよび運用オペレーション管理用プライベートチャンネル",
+          "members": ["U01SAT", "U02TAN", "U04TAK"]
+        },
+        {
+          "id": "C01DESIGN",
+          "name": "design-review",
+          "is_private": false,
+          "is_archived": false,
+          "topic": "Figmaレビュー・UX改善",
+          "purpose": "デザインレビューおよび仕様相談",
+          "members": ["U03SUZ", "U06WAT", "U07YAM", "U11GST"]
+        },
+        {
+          "id": "C01QA0001",
+          "name": "qa-testing",
+          "is_private": true,
+          "is_archived": false,
+          "topic": "結合テスト・不具合トリアージ",
+          "purpose": "QAチームと開発チームの連携用",
+          "members": ["U02TAN", "U05ITO", "U07YAM", "U08NAK"]
+        },
+        {
+          "id": "C01CONN01",
+          "name": "partner-design-sync",
+          "is_private": true,
+          "is_archived": false,
+          "is_ext_shared": true,
+          "is_shared": true,
+          "shared_team_ids": ["T0DEMO001", "T0PARTNER1"],
+          "topic": "外部パートナーとのデザイン連携",
+          "purpose": "Slack Connectで接続された外部共有チャンネル（デモ）",
+          "members": ["U01SAT", "U06WAT", "U11GST"]
+        },
+        {
+          "id": "C01LEGACY",
+          "name": "legacy-v1-archive",
+          "is_private": false,
+          "is_archived": true,
+          "topic": "旧v1系メンテナンス（アーカイブ済み）",
+          "purpose": "過去の移行履歴参照用",
+          "members": ["U01SAT"]
+        }
+      ],
+      "users": [
+        {
+          "id": "U01SAT",
+          "name": "sato",
+          "real_name": "佐藤 健一",
+          "display_name": "k.sato",
+          "email": "k.sato@example.com",
+          "title": "テックリード",
+          "is_admin": true,
+          "is_bot": false,
+          "deleted": false
+        },
+        {
+          "id": "U02TAN",
+          "name": "tanaka",
+          "real_name": "田中 美咲",
+          "display_name": "m.tanaka",
+          "email": "m.tanaka@example.com",
+          "title": "バックエンドエンジニア",
+          "is_admin": false,
+          "is_bot": false,
+          "deleted": false
+        },
+        {
+          "id": "U03SUZ",
+          "name": "suzuki",
+          "real_name": "鈴木 大輔",
+          "display_name": "d.suzuki",
+          "email": "d.suzuki@example.com",
+          "title": "フロントエンドエンジニア",
+          "is_admin": false,
+          "is_bot": false,
+          "deleted": false
+        },
+        {
+          "id": "U04TAK",
+          "name": "takahashi",
+          "real_name": "高橋 陽子",
+          "display_name": "y.takahashi",
+          "email": "y.takahashi@example.com",
+          "title": "SRE / インフラ",
+          "is_admin": false,
+          "is_bot": false,
+          "deleted": false
+        },
+        {
+          "id": "U05ITO",
+          "name": "ito",
+          "real_name": "伊藤 翔太",
+          "display_name": "s.ito",
+          "email": "s.ito@example.com",
+          "title": "バックエンドエンジニア",
+          "is_admin": false,
+          "is_bot": false,
+          "deleted": false
+        },
+        {
+          "id": "U06WAT",
+          "name": "watanabe",
+          "real_name": "渡辺 結衣",
+          "display_name": "y.watanabe",
+          "email": "y.watanabe@example.com",
+          "title": "プロダクトデザイナー",
+          "is_admin": false,
+          "is_bot": false,
+          "deleted": false
+        },
+        {
+          "id": "U07YAM",
+          "name": "yamamoto",
+          "real_name": "山本 直樹",
+          "display_name": "n.yamamoto",
+          "email": "n.yamamoto@example.com",
+          "title": "QAエンジニア",
+          "is_admin": false,
+          "is_bot": false,
+          "deleted": false
+        },
+        {
+          "id": "U08NAK",
+          "name": "nakamura",
+          "real_name": "中村 彩",
+          "display_name": "a.nakamura",
+          "email": "a.nakamura@example.com",
+          "title": "プロジェクトマネージャー",
+          "is_admin": false,
+          "is_bot": false,
+          "deleted": false
+        },
+        {
+          "id": "U09BOT",
+          "name": "deploybot",
+          "real_name": "Deploy Bot",
+          "display_name": "deploy-bot",
+          "email": "",
+          "title": "自動化Bot",
+          "is_admin": false,
+          "is_bot": true,
+          "deleted": false
+        },
+        {
+          "id": "U11GST",
+          "name": "guest_morita",
+          "real_name": "森田 悠",
+          "display_name": "y.morita",
+          "email": "y.morita@partner.example.com",
+          "title": "外部デザインパートナー",
+          "is_admin": false,
+          "is_bot": false,
+          "is_guest": true,
+          "deleted": false
+        },
+        {
+          "id": "U10OLD",
+          "name": "kobayashi",
+          "real_name": "小林 誠（退職済）",
+          "display_name": "m.kobayashi",
+          "email": "m.kobayashi@example.com",
+          "title": "元メンバー",
+          "is_admin": false,
+          "is_bot": false,
+          "deleted": true
+        }
+      ]
+    },
+    "demo-corporate": {
+      "team_name": "コーポレート (デモ)",
+      "team_id": "T0DEMO002",
+      "channels": [
+        {
+          "id": "C02ALL001",
+          "name": "all-company",
+          "is_private": false,
+          "is_archived": false,
+          "topic": "全社向けお知らせ",
+          "purpose": "経営陣およびバックオフィスからの全社通知",
+          "members": ["U21MAT", "U22INO", "U23KIM", "U24HAY"]
+        },
+        {
+          "id": "C02HR0001",
+          "name": "hr-recruiting",
+          "is_private": true,
+          "is_archived": false,
+          "topic": "採用面接・オンボーディング",
+          "purpose": "人事・採用担当者間の連携",
+          "members": ["U21MAT", "U22INO", "U25SAI"]
+        },
+        {
+          "id": "C02FIN001",
+          "name": "finance-expense",
+          "is_private": true,
+          "is_archived": false,
+          "topic": "経費精算・請求書対応",
+          "purpose": "経理チームとの問い合わせ窓口",
+          "members": ["U23KIM", "U24HAY"]
+        },
+        {
+          "id": "C02LEGAL1",
+          "name": "legal-review",
+          "is_private": true,
+          "is_archived": false,
+          "topic": "契約書レビュー・法務相談",
+          "purpose": "法務確認依頼の受付チャンネル",
+          "members": ["U21MAT", "U23KIM", "U25SAI"]
+        },
+        {
+          "id": "C02ITHELP",
+          "name": "it-helpdesk",
+          "is_private": false,
+          "is_archived": false,
+          "topic": "PC・アカウント・SaaS申請",
+          "purpose": "社内ITサポート窓口",
+          "members": ["U24HAY", "U25SAI"]
+        }
+      ],
+      "users": [
+        {
+          "id": "U21MAT",
+          "name": "matsumoto",
+          "real_name": "松本 浩一",
+          "display_name": "k.matsumoto",
+          "email": "k.matsumoto@example.com",
+          "title": "コーポレート本部長",
+          "is_admin": true,
+          "is_bot": false,
+          "deleted": false
+        },
+        {
+          "id": "U22INO",
+          "name": "inoue",
+          "real_name": "井上 真央",
+          "display_name": "m.inoue",
+          "email": "m.inoue@example.com",
+          "title": "人事マネージャー",
+          "is_admin": false,
+          "is_bot": false,
+          "deleted": false
+        },
+        {
+          "id": "U23KIM",
+          "name": "kimura",
+          "real_name": "木村 拓海",
+          "display_name": "t.kimura",
+          "email": "t.kimura@example.com",
+          "title": "経理・財務",
+          "is_admin": false,
+          "is_bot": false,
+          "deleted": false
+        },
+        {
+          "id": "U24HAY",
+          "name": "hayashi",
+          "real_name": "林 奈々",
+          "display_name": "n.hayashi",
+          "email": "n.hayashi@example.com",
+          "title": "情シス担当",
+          "is_admin": false,
+          "is_bot": false,
+          "deleted": false
+        },
+        {
+          "id": "U25SAI",
+          "name": "saito",
+          "real_name": "斉藤 悠斗",
+          "display_name": "y.saito",
+          "email": "y.saito@example.com",
+          "title": "法務・コンプライアンス",
+          "is_admin": false,
+          "is_bot": false,
+          "deleted": false
+        }
+      ]
+    }
+  }
+}
