@@ -27,7 +27,7 @@
           チャンネルで管理
         </button>
         <button id="tabUsers" class="mode-tab" role="tab" aria-selected="false" data-view="users">
-          メンバーで管理
+          ユーザーで管理
         </button>
       </nav>
 
@@ -81,6 +81,10 @@
               <span>ゲスト</span>
             </label>
             <label class="checkbox-inline">
+              <input type="checkbox" id="chkShowExternal" checked>
+              <span>外部ユーザー</span>
+            </label>
+            <label class="checkbox-inline">
               <input type="checkbox" id="chkShowBots">
               <span>Bot</span>
             </label>
@@ -121,7 +125,7 @@
           <div id="detailWarning" class="inline-warning" hidden></div>
 
           <div id="channelMemberFilters" class="member-filter-bar" hidden>
-            <span class="member-filter-label">表示対象メンバー:</span>
+            <span class="member-filter-label">表示対象ユーザー:</span>
             <div class="member-filter-options">
               <label class="checkbox-inline">
                 <input type="checkbox" id="chkFilterWorkspaceUsers" checked>
@@ -130,6 +134,10 @@
               <label class="checkbox-inline">
                 <input type="checkbox" id="chkFilterGuests" checked>
                 <span>ゲスト</span>
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="chkFilterExternal" checked>
+                <span>外部ユーザー</span>
               </label>
               <label class="checkbox-inline">
                 <input type="checkbox" id="chkFilterBots">
@@ -282,7 +290,7 @@
       <div class="modal-header">
         <div>
           <h2 id="auditModalTitle" class="modal-title">操作履歴ログ</h2>
-          <p class="modal-subtitle">メンバーの追加・削除の実行履歴（最大100件表示）</p>
+          <p class="modal-subtitle">ユーザーの追加・削除の実行履歴（最大100件表示）</p>
         </div>
         <button class="modal-close" data-close="auditModal" aria-label="閉じる">×</button>
       </div>
@@ -302,7 +310,7 @@
                 <th>ワークスペース</th>
                 <th>操作</th>
                 <th>チャンネル</th>
-                <th>メンバー</th>
+                <th>ユーザー</th>
                 <th>結果</th>
               </tr>
             </thead>

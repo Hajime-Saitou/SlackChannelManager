@@ -34,6 +34,7 @@
     userFilters: document.getElementById("userFilters"),
     chkShowWorkSpaceUsers: document.getElementById("chkShowWorkSpaceUsers"),
     chkShowGuests: document.getElementById("chkShowGuests"),
+    chkShowExternal: document.getElementById("chkShowExternal"),
     chkShowBots: document.getElementById("chkShowBots"),
     chkShowDeactivated: document.getElementById("chkShowDeactivated"),
     sidebarList: document.getElementById("sidebarList"),
@@ -51,6 +52,7 @@
     channelMemberFilters: document.getElementById("channelMemberFilters"),
     chkFilterWorkspaceUsers: document.getElementById("chkFilterWorkspaceUsers"),
     chkFilterGuests: document.getElementById("chkFilterGuests"),
+    chkFilterExternal: document.getElementById("chkFilterExternal"),
     chkFilterBots: document.getElementById("chkFilterBots"),
     dualPanels: document.getElementById("dualPanels"),
 
@@ -331,12 +333,15 @@
     const query = includeAll ? "" : els.sidebarSearch.value.trim().toLowerCase();
     const showMembers = els.chkShowWorkSpaceUsers.checked;
     const showGuests = els.chkShowGuests.checked;
+    const showExternal = els.chkShowExternal.checked;
     const showBots = els.chkShowBots.checked;
     const showDeactivated = els.chkShowDeactivated.checked;
 
     return users.filter((u) => {
       if (!showDeactivated && u.deleted) return false;
-      if (u.is_bot) {
+      if (u.is_external || u.is_external_unverified) {
+        if (!showExternal) return false;
+      } else if (u.is_bot) {
         if (!showBots) return false;
       } else if (u.is_guest) {
         if (!showGuests) return false;
@@ -373,7 +378,7 @@
     }
 
     const isChView = state.view === "channels";
-    els.sidebarTitle.textContent = isChView ? "チャンネル一覧" : "メンバー一覧";
+    els.sidebarTitle.textContent = isChView ? "チャンネル一覧" : "ユーザー一覧";
     els.channelFilters.hidden = !isChView;
     els.userFilters.hidden = isChView;
     els.sidebarSearch.placeholder = isChView
@@ -414,7 +419,7 @@
       const countMap = getUserChannelCountMap();
       els.sidebarCount.textContent = String(users.length);
       if (users.length === 0) {
-        els.sidebarList.innerHTML = `<li class="panel-empty">条件に一致するメンバーがありません。</li>`;
+        els.sidebarList.innerHTML = `<li class="panel-empty">条件に一致するユーザーがありません。</li>`;
       } else {
         els.sidebarList.innerHTML = users
           .map((u) => {
@@ -464,6 +469,9 @@
   }
 
   function matchesChannelMemberTypeFilter(user) {
+    if (user.is_external || user.is_external_unverified) {
+      return els.chkFilterExternal.checked;
+    }
     if (user.is_bot) return els.chkFilterBots.checked;
     if (user.is_guest) return els.chkFilterGuests.checked;
     return els.chkFilterWorkspaceUsers.checked;
@@ -523,6 +531,13 @@
       out.push(`<span class="badge badge-guest">ゲスト</span>`);
     }
     if (u.is_bot) out.push(`<span class="badge badge-bot">Bot</span>`);
+    if (u.is_external) out.push(`<span class="badge badge-connect">外部ユーザー</span>`);
+    else if (u.is_external_unverified) {
+      out.push(`<span class="badge badge-connect-pending">Slack Connect参加者</span>`);
+    }
+    if (u.profile_unavailable) {
+      out.push(`<span class="badge">プロフィール未取得</span>`);
+    }
     if (u.deleted) out.push(`<span class="badge badge-deleted">無効</span>`);
     return out.join(" ");
   }
@@ -566,16 +581,16 @@
     if (ch.is_ext_shared) {
       const teamCount = Array.isArray(ch.shared_team_ids) ? ch.shared_team_ids.length : 0;
       const teamNote = teamCount > 1 ? `（共有ワークスペース数: ${teamCount}）` : "";
-      notices.push(`🔗 Slack Connect（外部ワークスペース共有）チャンネルです${teamNote}。メンバーの追加・削除時は共有先組織への影響にご注意ください。`);
+      notices.push(`🔗 Slack Connect（外部ワークスペース共有）チャンネルです${teamNote}。ユーザーの追加・削除時は共有先組織への影響にご注意ください。`);
     } else if (ch.is_pending_ext_shared) {
       notices.push("🔗 Slack Connect の承認待ちチャンネルです。");
     }
     if (!ch.members_accessible) {
-      notices.push(`⚠ ${ch.members_error || "このチャンネルのメンバー一覧を取得できません。"}`);
+      notices.push(`⚠ ${ch.members_error || "このチャンネルのユーザー一覧を取得できません。"}`);
     } else if (ch.is_archived) {
-      notices.push("ℹ アーカイブ済みチャンネルのため、メンバーの追加・削除はできません。");
+      notices.push("ℹ アーカイブ済みチャンネルのため、ユーザーの追加・削除はできません。");
     } else if (ch.name === "general") {
-      notices.push("ℹ #general はデフォルトチャンネルのため、メンバーの削除はSlackの仕様で制限されています（追加は可能です）。");
+      notices.push("ℹ #general はデフォルトチャンネルのため、ユーザーの削除はSlackの仕様で制限されています（追加は可能です）。");
     }
     if (notices.length > 0) {
       els.detailWarning.hidden = false;
@@ -603,6 +618,7 @@
 
     const available = users.filter((u) => {
       if (memberSet.has(u.id)) return false;
+      if (u.is_external || u.is_external_unverified) return false;
       if (!matchesChannelMemberTypeFilter(u)) return false;
       if (!showDeactivated && u.deleted) return false;
       if (availQuery) {
@@ -612,10 +628,10 @@
       return true;
     });
 
-    els.joinedTitle.textContent = "参加中のメンバー";
-    els.availableTitle.textContent = "未参加のメンバー";
-    els.joinedSearch.placeholder = "参加中メンバーを絞り込み...";
-    els.availableSearch.placeholder = "追加候補メンバーを絞り込み...";
+    els.joinedTitle.textContent = "参加中のユーザー";
+    els.availableTitle.textContent = "未参加のユーザー";
+    els.joinedSearch.placeholder = "参加中ユーザーを絞り込み...";
+    els.availableSearch.placeholder = "追加候補ユーザーを絞り込み...";
     els.joinedCount.textContent = ch.members_accessible ? String(joined.length) : "-";
     els.availableCount.textContent = ch.members_accessible ? String(available.length) : "-";
 
@@ -623,18 +639,23 @@
     const canAdd = ch.members_accessible && !ch.is_archived && !state.busy;
 
     if (!ch.members_accessible) {
-      els.joinedList.innerHTML = `<div class="panel-empty">メンバー一覧を取得できませんでした。</div>`;
-      els.availableList.innerHTML = `<div class="panel-empty">メンバー一覧を取得できるチャンネルで操作してください。</div>`;
+      els.joinedList.innerHTML = `<div class="panel-empty">ユーザー一覧を取得できませんでした。</div>`;
+      els.availableList.innerHTML = `<div class="panel-empty">ユーザー一覧を取得できるチャンネルで操作してください。</div>`;
     } else {
       els.joinedList.innerHTML = joined.length
         ? joined.map((u) => renderMemberRow(u, state.selectedJoinedIds, "remove", canRemove)).join("")
-        : `<div class="panel-empty">該当する参加メンバーがいません。</div>`;
+        : `<div class="panel-empty">該当する参加ユーザーがいません。</div>`;
       els.availableList.innerHTML = available.length
         ? available.map((u) => renderMemberRow(u, state.selectedAvailableIds, "add", canAdd)).join("")
-        : `<div class="panel-empty">追加できる未参加メンバーがいません。</div>`;
+        : `<div class="panel-empty">追加できる未参加ユーザーがいません。</div>`;
     }
 
-    syncBulkButtons(joined.map((u) => u.id), available.map((u) => u.id), canRemove, canAdd);
+    syncBulkButtons(
+      joined.map((u) => u.id),
+      available.map((u) => u.id),
+      canRemove,
+      canAdd
+    );
   }
 
   function renderMemberRow(user, selectedSet, action, enabled) {
@@ -666,7 +687,7 @@
     if (!user) {
       els.detailContent.hidden = true;
       els.detailPlaceholder.hidden = false;
-      els.detailPlaceholder.querySelector("p").textContent = "左の一覧からメンバーを選択してください。";
+      els.detailPlaceholder.querySelector("p").textContent = "左の一覧からユーザーを選択してください。";
       return;
     }
     els.detailPlaceholder.hidden = true;
@@ -704,9 +725,12 @@
     if (user.deleted) {
       els.detailWarning.hidden = false;
       els.detailWarning.textContent = "⚠ 無効化済みのアカウントです。チャンネルへの追加はできません。";
+    } else if (user.is_external || user.is_external_unverified) {
+      els.detailWarning.hidden = false;
+      els.detailWarning.textContent = "ℹ Slack Connect参加者は未参加チャンネルの追加候補には含めていません。";
     } else if (inaccessibleCount > 0) {
       els.detailWarning.hidden = false;
-      els.detailWarning.textContent = `ℹ メンバー情報を取得できないチャンネルが ${inaccessibleCount} 件あるため、それらは一覧から除外されています。`;
+      els.detailWarning.textContent = `ℹ ユーザー情報を取得できないチャンネルが ${inaccessibleCount} 件あるため、それらは一覧から除外されています。`;
     } else {
       els.detailWarning.hidden = true;
     }
@@ -723,7 +747,9 @@
       return true;
     });
 
-    const available = accessibleChannels.filter((ch) => {
+    const available = (user.is_external || user.is_external_unverified)
+      ? []
+      : accessibleChannels.filter((ch) => {
       if ((ch.members || []).includes(user.id)) return false;
       if (ch.is_archived) return false;
       if (availQuery) {
@@ -740,7 +766,11 @@
     els.joinedCount.textContent = String(joined.length);
     els.availableCount.textContent = String(available.length);
 
-    const canAdd = !user.deleted && !state.busy;
+    const canAdd =
+      !user.deleted &&
+      !user.is_external &&
+      !user.is_external_unverified &&
+      !state.busy;
     const canRemove = !state.busy;
 
     els.joinedList.innerHTML = joined.length
@@ -856,7 +886,7 @@
       });
       if (!skipConfirm && targetIds.length > 1) {
         const ok = await showConfirm(
-          `#${ch.name} へのメンバー${actionLabel}`,
+          `#${ch.name} へのユーザー${actionLabel}`,
           `以下の ${targetIds.length} 名を #${ch.name} ${action === "add" ? "に追加" : "から削除"}しますか？`,
           names,
           action === "remove"
@@ -1184,6 +1214,7 @@
     });
     els.chkShowWorkSpaceUsers.addEventListener("change", renderSidebar);
     els.chkShowGuests.addEventListener("change", renderSidebar);
+    els.chkShowExternal.addEventListener("change", renderSidebar);
     els.chkShowBots.addEventListener("change", () => {
       renderSidebar();
       renderDetail();
@@ -1199,6 +1230,7 @@
     };
     els.chkFilterWorkspaceUsers.addEventListener("change", onChannelMemberFilterChange);
     els.chkFilterGuests.addEventListener("change", onChannelMemberFilterChange);
+    els.chkFilterExternal.addEventListener("change", onChannelMemberFilterChange);
     els.chkFilterBots.addEventListener("change", onChannelMemberFilterChange);
 
     els.joinedSearch.addEventListener("input", renderDetail);

@@ -3,7 +3,7 @@
 # MIT License. See LICENSE file in the project root for full license information.
 # https://github.com/Hajime-Saitou/SlackChannelManager
 
-"""Slackチャンネルメンバー管理Webアプリ - ローカルHTTPサーバー."""
+"""Slackチャンネルユーザー管理Webアプリ - ローカルHTTPサーバー."""
 from __future__ import annotations
 
 import argparse
@@ -329,7 +329,7 @@ def create_server(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Slackチャンネル参加メンバー管理Webアプリ（ローカルサーバー）"
+        description="Slackチャンネル参加ユーザー管理Webアプリ（ローカルサーバー）"
     )
     parser.add_argument("--config", type=Path, default=None, help="JSON設定ファイルパス（既定: ./config.json）")
     parser.add_argument("--host", type=str, default=None, help="バインドホスト（設定ファイルの値を上書き）")

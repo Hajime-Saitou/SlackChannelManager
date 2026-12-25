@@ -68,7 +68,7 @@
           "shared_team_ids": ["T0DEMO001", "T0PARTNER1"],
           "topic": "外部パートナーとのデザイン連携",
           "purpose": "Slack Connectで接続された外部共有チャンネル（デモ）",
-          "members": ["U01SAT", "U06WAT", "U11GST"]
+          "members": ["U01SAT", "U06WAT", "U11GST", "U12EXT"]
         },
         {
           "id": "C01LEGACY",
@@ -193,12 +193,25 @@
           "deleted": false
         },
         {
+          "id": "U12EXT",
+          "name": "partner_kato",
+          "real_name": "加藤 玲奈",
+          "display_name": "r.kato",
+          "email": "",
+          "title": "外部パートナー",
+          "is_admin": false,
+          "is_bot": false,
+          "is_guest": false,
+          "is_external": true,
+          "deleted": false
+        },
+        {
           "id": "U10OLD",
           "name": "kobayashi",
           "real_name": "小林 誠（退職済）",
           "display_name": "m.kobayashi",
           "email": "m.kobayashi@example.com",
-          "title": "元メンバー",
+          "title": "元ユーザー",
           "is_admin": false,
           "is_bot": false,
           "deleted": true

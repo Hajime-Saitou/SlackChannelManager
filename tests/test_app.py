@@ -106,13 +106,15 @@ class TestSlackChannelManager(unittest.TestCase):
         status, html, _ = self._request("GET", "/")
         self.assertEqual(status, 200)
         self.assertIn("Slack Channel Manager", html)
-        # チャンネル管理ページのメンバーフィルター（デフォルト: ワークスペースユーザー/ゲストON、Bot OFF）
+        # チャンネル管理ページのユーザーフィルター（デフォルト: ワークスペースユーザー/ゲストON、Bot OFF）
         self.assertIn('id="chkFilterWorkspaceUsers" checked', html)
         self.assertIn('id="chkFilterGuests" checked', html)
+        self.assertIn('id="chkFilterExternal" checked', html)
         self.assertIn('id="chkFilterBots">', html)
-        # メンバー管理ページ左サイドバーのフィルター（デフォルト: メンバー/ゲストON）
+        # ユーザー管理ページ左サイドバーのフィルター（デフォルト: ユーザー/ゲストON）
         self.assertIn('id="chkShowWorkSpaceUsers" checked', html)
         self.assertIn('id="chkShowGuests" checked', html)
+        self.assertIn('id="chkShowExternal" checked', html)
 
         status, css, _ = self._request("GET", "/static/style.css")
         self.assertEqual(status, 200)
@@ -122,6 +124,7 @@ class TestSlackChannelManager(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("loadWorkspaceData", js)
         self.assertIn("matchesChannelMemberTypeFilter", js)
+        self.assertIn("chkFilterExternal", js)
         self.assertIn("resetDetailScroll", js)
         self.assertIn("renderChannelConnectBadges", js)
 
@@ -200,8 +203,10 @@ class TestSlackChannelManager(unittest.TestCase):
         self.assertTrue(conn_ch["is_ext_shared"])
         self.assertTrue(conn_ch["is_shared"])
         self.assertEqual(len(conn_ch["shared_team_ids"]), 2)
+        external = next(u for u in d1["users"] if u["id"] == "U12EXT")
+        self.assertTrue(external["is_external"])
 
-        # チャンネルに対してメンバー追加 (U03SUZ を C01DEVBE1 へ)
+        # チャンネルに対してユーザー追加 (U03SUZ を C01DEVBE1 へ)
         status, raw, _ = self._request(
             "POST",
             "/api/workspaces/demo-product/channels/C01DEVBE1/members",
@@ -212,7 +217,7 @@ class TestSlackChannelManager(unittest.TestCase):
         self.assertTrue(res["ok"])
         self.assertEqual(set(res["succeeded"]), {"U03SUZ", "U04TAK"})
 
-        # チャンネルからメンバー削除
+        # チャンネルからユーザー削除
         status, raw, _ = self._request(
             "DELETE",
             "/api/workspaces/demo-product/channels/C01DEVBE1/members",
@@ -233,7 +238,7 @@ class TestSlackChannelManager(unittest.TestCase):
         self.assertFalse(res["ok"])
         self.assertEqual(res["failed"][0]["error_code"], "cant_kick_from_general")
 
-        # メンバーに対してチャンネルの追加・削除
+        # ユーザーに対してチャンネルの追加・削除
         status, raw, _ = self._request(
             "POST",
             "/api/workspaces/demo-product/users/U08NAK/channels",
@@ -289,6 +294,21 @@ class TestSlackChannelManager(unittest.TestCase):
         def fake_call(method: str, params=None, http_method: str = "GET"):
             if method == "auth.test":
                 return {"ok": True, "team": "MockCorp", "team_id": "T123", "user": "mgr", "user_id": "U999"}
+            if method == "users.info" and params["user"] == "U003":
+                return {
+                    "ok": True,
+                    "user": {
+                        "id": "U003",
+                        "name": "partner",
+                        "real_name": "Partner User",
+                        "team_id": "T999",
+                        "profile": {"display_name": "partner"},
+                    },
+                }
+            if method == "users.info":
+                raise SlackManagerError(
+                    format_slack_error("user_not_found"), code="user_not_found"
+                )
             if method == "conversations.join":
                 join_calls.append(params["channel"])
                 return {"ok": True}
@@ -319,7 +339,7 @@ class TestSlackChannelManager(unittest.TestCase):
             if method == "conversations.members":
                 if params["channel"] == "C200":
                     raise SlackManagerError(format_slack_error("not_in_channel"), code="not_in_channel")
-                return ["U001"]
+                return ["U001", "U003", "U004"]
             return []
 
         fake_client.call.side_effect = fake_call
@@ -332,14 +352,21 @@ class TestSlackChannelManager(unittest.TestCase):
             c100 = next(c for c in snap["channels"] if c["id"] == "C100")
             c200 = next(c for c in snap["channels"] if c["id"] == "C200")
             bob = next(u for u in snap["users"] if u["id"] == "U002")
+            external = next(u for u in snap["users"] if u["id"] == "U003")
+            unresolved = next(u for u in snap["users"] if u["id"] == "U004")
             self.assertTrue(bob["is_guest"])
             self.assertTrue(bob["is_single_channel_guest"])
+            self.assertTrue(external["is_external"])
+            self.assertEqual(external["real_name"], "Partner User")
+            self.assertTrue(unresolved["is_external_unverified"])
+            self.assertTrue(unresolved["profile_unavailable"])
             self.assertTrue(c100["members_accessible"])
             self.assertTrue(c100["is_ext_shared"])
             self.assertEqual(c100["shared_team_ids"], ["T123", "T999"])
-            self.assertEqual(c100["members"], ["U001"])
+            self.assertEqual(c100["members"], ["U001", "U003", "U004"])
             self.assertFalse(c200["members_accessible"])
             self.assertTrue(any("Bot Token" in w for w in snap["warnings"]))
+            self.assertTrue(any("プロフィールを取得できませんでした" in w for w in snap["warnings"]))
 
             # パブリックチャンネルで not_in_channel → conversations.join → 再試行成功
             add_res = self.ctx.service.add_members_to_channel("slack-test", "C100", ["U002"])
@@ -347,7 +374,7 @@ class TestSlackChannelManager(unittest.TestCase):
             self.assertEqual(join_calls, ["C100"])
             snap_cached = self.ctx.service.get_snapshot("slack-test", force_refresh=False)
             c100_after = next(c for c in snap_cached["channels"] if c["id"] == "C100")
-            self.assertEqual(c100_after["members"], ["U001", "U002"])
+            self.assertEqual(c100_after["members"], ["U001", "U002", "U003", "U004"])
 
             # プライベートチャンネルでは conversations.join を呼ばない
             priv_res = self.ctx.service.add_members_to_channel("slack-test", "C200", ["U002"])

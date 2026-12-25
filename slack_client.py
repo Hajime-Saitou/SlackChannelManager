@@ -43,7 +43,7 @@ ERROR_MESSAGES_JA: Dict[str, str] = {
     "cant_invite_self": "自分自身をチャンネルに招待することはできません。",
     "cant_invite": "このユーザーはチャンネルに招待できません（権限またはゲスト設定を確認してください）。",
     "cant_kick_self": "自分自身をチャンネルから削除することはできません。",
-    "cant_kick_from_general": "デフォルトチャンネル（#general）からメンバーを削除することはできません。",
+    "cant_kick_from_general": "デフォルトチャンネル（#general）からユーザーを削除することはできません。",
     "is_archived": "アーカイブ済みチャンネルのため変更できません。",
     "restricted_action": "ワークスペースの権限設定によりこの操作は制限されています。Bot Token（xoxb-）は作成者が管理者でも一般扱いとなるため、管理者権限のUser Token（xoxp-）の利用またはワークスペースのチャンネル管理権限設定を確認してください。",
     "user_is_restricted": "ゲストユーザー権限の制限により招待できません。対象がシングルチャンネルゲスト（別チャンネル所属済み）でないか、ゲスト招待権限が制限されていないか確認してください。",
@@ -219,6 +219,9 @@ class DemoBackend:
                         "is_guest": bool(u.get("is_guest", False) or u.get("is_single_channel_guest", False)),
                         "is_single_channel_guest": bool(u.get("is_single_channel_guest", False)),
                         "deleted": bool(u.get("deleted", False)),
+                        "is_external": bool(u.get("is_external", False)),
+                        "is_external_unverified": bool(u.get("is_external_unverified", False)),
+                        "profile_unavailable": bool(u.get("profile_unavailable", False)),
                     }
                 )
             users.sort(key=lambda u: (u["deleted"], u["is_bot"], (u["real_name"] or u["name"]).lower()))
@@ -480,7 +483,7 @@ class AuditLogger:
 
 
 class WorkspaceService:
-    """ワークスペース切替・キャッシュ・メンバー操作を統合管理するサービス."""
+    """ワークスペース切替・キャッシュ・ユーザー操作を統合管理するサービス."""
 
     def __init__(self, config_store: ConfigStore, demo_data_path: Optional[Path] = None) -> None:
         self.config_store = config_store
@@ -567,7 +570,7 @@ class WorkspaceService:
         team_name = auth.get("team") or ws["name"]
         if client.token_type == "bot":
             warnings.append(
-                "Bot Token（xoxb-）で接続中です。作成者が管理者でもBotは一般扱いとなるため、ワークスペース設定によりメンバー削除が restricted_action、ゲスト招待が user_is_restricted で拒否されることがあります。その場合は管理者権限の User Token（xoxp-）をご利用ください。"
+                "Bot Token（xoxb-）で接続中です。作成者が管理者でもBotは一般扱いとなるため、ワークスペース設定によりユーザー削除が restricted_action、ゲスト招待が user_is_restricted で拒否されることがあります。その場合は管理者権限の User Token（xoxp-）をご利用ください。"
             )
 
         # プライベートチャンネル権限がない場合はパブリックのみにフォールバック
@@ -606,7 +609,7 @@ class WorkspaceService:
         active_channels = [c for c in raw_channels if not c.get("is_archived", False)]
         archived_channels = [c for c in raw_channels if c.get("is_archived", False)]
 
-        # メンバー取得は非アーカイブチャンネルを並列実行（アーカイブは必要に応じて）
+        # ユーザー取得は非アーカイブチャンネルを並列実行（アーカイブは必要に応じて）
         with ThreadPoolExecutor(max_workers=6) as pool:
             futures = [pool.submit(fetch_members, ch) for ch in active_channels]
             for fut in as_completed(futures):
@@ -615,7 +618,7 @@ class WorkspaceService:
 
         for ch in archived_channels:
             ch_id = ch["id"]
-            members_map[ch_id] = ([], False, "アーカイブ済みチャンネルのためメンバー一覧は未取得です。")
+            members_map[ch_id] = ([], False, "アーカイブ済みチャンネルのためユーザー一覧は未取得です。")
 
         inaccessible_count = 0
         channels: List[Dict[str, Any]] = []
@@ -647,32 +650,103 @@ class WorkspaceService:
 
         if inaccessible_count:
             warnings.append(
-                f"{inaccessible_count}件のチャンネルでメンバー一覧を取得できませんでした（Botがチャンネル未参加、または権限不足の可能性があります）。"
+                f"{inaccessible_count}件のチャンネルでユーザー一覧を取得できませんでした（Botがチャンネル未参加、または権限不足の可能性があります）。"
             )
 
-        users: List[Dict[str, Any]] = []
-        for u in raw_users:
-            if u.get("id") == "USLACKBOT":
-                continue
-            profile = u.get("profile") or {}
-            real_name = str(u.get("real_name") or profile.get("real_name") or u.get("name") or u.get("id"))
-            display_name = str(profile.get("display_name") or "")
-            users.append(
-                {
-                    "id": u["id"],
-                    "name": str(u.get("name", "")),
-                    "real_name": real_name,
-                    "display_name": display_name,
-                    "email": str(profile.get("email") or ""),
-                    "title": str(profile.get("title") or ""),
-                    "avatar": str(profile.get("image_48") or profile.get("image_32") or ""),
-                    "is_admin": bool(u.get("is_admin") or u.get("is_owner") or u.get("is_primary_owner")),
-                    "is_bot": bool(u.get("is_bot") or u.get("is_app_user")),
-                    "is_guest": bool(u.get("is_restricted") or u.get("is_ultra_restricted")),
-                    "is_single_channel_guest": bool(u.get("is_ultra_restricted")),
-                    "deleted": bool(u.get("deleted")),
-                }
+        own_team_id = str(auth.get("team_id") or "")
+
+        def normalize_user(
+            user: Dict[str, Any], external_candidate: bool = False
+        ) -> Dict[str, Any]:
+            profile = user.get("profile") or {}
+            user_team_id = str(user.get("team_id") or "")
+            return {
+                "id": str(user["id"]),
+                "name": str(user.get("name", "")),
+                "real_name": str(
+                    user.get("real_name")
+                    or profile.get("real_name")
+                    or user.get("name")
+                    or user["id"]
+                ),
+                "display_name": str(profile.get("display_name") or ""),
+                "email": str(profile.get("email") or ""),
+                "title": str(profile.get("title") or ""),
+                "avatar": str(profile.get("image_48") or profile.get("image_32") or ""),
+                "is_admin": bool(
+                    user.get("is_admin")
+                    or user.get("is_owner")
+                    or user.get("is_primary_owner")
+                ),
+                "is_bot": bool(user.get("is_bot") or user.get("is_app_user")),
+                "is_guest": bool(
+                    user.get("is_restricted") or user.get("is_ultra_restricted")
+                ),
+                "is_single_channel_guest": bool(user.get("is_ultra_restricted")),
+                "deleted": bool(user.get("deleted")),
+                "is_external": bool(
+                    own_team_id and user_team_id and user_team_id != own_team_id
+                ),
+                "is_external_unverified": bool(
+                    external_candidate and (not own_team_id or not user_team_id)
+                ),
+                "profile_unavailable": False,
+            }
+
+        connect_member_ids = {
+            user_id
+            for channel in raw_channels
+            if channel.get("is_ext_shared")
+            for user_id in members_map.get(channel["id"], ([], False, ""))[0]
+        }
+        users_by_id = {
+            str(user["id"]): normalize_user(
+                user, external_candidate=str(user["id"]) in connect_member_ids
             )
+            for user in raw_users
+            if user.get("id") and user.get("id") != "USLACKBOT"
+        }
+
+        def unavailable_connect_user(user_id: str) -> Dict[str, Any]:
+            return {
+                "id": user_id,
+                "name": user_id,
+                "real_name": user_id,
+                "display_name": "",
+                "email": "",
+                "title": "",
+                "avatar": "",
+                "is_admin": False,
+                "is_bot": False,
+                "is_guest": False,
+                "is_single_channel_guest": False,
+                "deleted": False,
+                "is_external": False,
+                "is_external_unverified": True,
+                "profile_unavailable": True,
+            }
+
+        profile_failures = 0
+        for user_id in sorted(connect_member_ids - users_by_id.keys()):
+            try:
+                response = client.call("users.info", {"user": user_id})
+            except SlackManagerError:
+                profile_failures += 1
+                users_by_id[user_id] = unavailable_connect_user(user_id)
+            else:
+                user = response.get("user")
+                if user and str(user.get("id", "")) == user_id:
+                    users_by_id[user_id] = normalize_user(user, external_candidate=True)
+                else:
+                    profile_failures += 1
+                    users_by_id[user_id] = unavailable_connect_user(user_id)
+
+        if profile_failures:
+            warnings.append(
+                f"Slack Connect参加者 {profile_failures} 人のプロフィールを取得できませんでした。"
+            )
+
+        users = list(users_by_id.values())
         users.sort(key=lambda u: (u["deleted"], u["is_bot"], u["real_name"].lower()))
 
         return {

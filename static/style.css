@@ -271,6 +271,7 @@ body {
   display: inline-flex;
   align-items: center;
   padding: 2px 7px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
@@ -311,13 +312,11 @@ body {
 .badge-connect {
   background: #e3f2fd;
   color: #0b5394;
-  border: 1px solid #b6d8f7;
 }
 
 .badge-connect-pending {
   background: #fff4e0;
   color: #8a4b00;
-  border: 1px solid #f0cfa0;
 }
 
 .badge-shared {
@@ -752,7 +751,7 @@ body {
   flex-shrink: 0;
 }
 
-/* チャンネル管理ページ用メンバーフィルターバー */
+/* チャンネル管理ページ用ユーザーフィルターバー */
 .member-filter-bar {
   display: flex;
   align-items: center;
